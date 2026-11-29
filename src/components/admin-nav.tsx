@@ -12,8 +12,12 @@ export default async function AdminNav() {
   const user = await findUserByClerkId(prisma, userId);
   const decide = decideNavLinksAccess(user);
 
-  if (decide.departments)
-    return <NavLink href="/departments">Departments</NavLink>;
+  if (!decide.team && !decide.departments) return null;
 
-  return null;
+  return (
+    <>
+      {decide.team && <NavLink href="/team">Team</NavLink>}
+      {decide.departments && <NavLink href="/departments">Departments</NavLink>}
+    </>
+  );
 }
