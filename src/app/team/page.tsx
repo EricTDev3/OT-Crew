@@ -34,7 +34,7 @@ async function TeamContent() {
         Everyone in your company. Invited people appear here until they accept.
       </p>
 
-      <div className="mt-8 grid items-start gap-6 lg:grid-cols-[1fr_360px]">
+      <div className="mt-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <TeamList people={staff} />
         <InviteForm departments={departments} />
       </div>

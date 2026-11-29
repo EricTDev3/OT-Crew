@@ -45,11 +45,17 @@ export default function RootLayout({
             formFieldInputPlaceholder__emailAddress: "name@yourcompany.com",
           }}
         >
-          <header className="flex h-16 items-center justify-between border-b border-[#2b3a63] bg-[#14213d] px-8">
-            <Link href="/" className="text-lg font-bold text-white">
+          {/* min-h (not h) and flex-wrap let the header grow to a second row on
+              a narrow screen, instead of running past the edge and making the
+              whole page scroll sideways. */}
+          <header className="flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-[#2b3a63] bg-[#14213d] px-4 py-2 sm:px-8">
+            <Link
+              href="/"
+              className="whitespace-nowrap text-lg font-bold text-white"
+            >
               OT Crew Builder
             </Link>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-end gap-2">
               {/* Shows the admin links. It renders nothing for signed-out
                   visitors and for anyone who is not an active admin. */}
               <Suspense>
