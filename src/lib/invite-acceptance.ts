@@ -9,13 +9,23 @@ export type InviteInput = {
 type InviteAnswer =
   | { kind: "no-invite"; to: "/setup-company" }
   | { kind: "invited"; id: InviteInput["id"] }
+  | { kind: "already-accepted" }
   | { kind: "refuse"; to: "/no-access" };
 
 export function decideInviteAcceptance(
   invitedUser: InviteInput | null,
   emailVerified: boolean,
+  clerkUserId: string,
 ): InviteAnswer {
   if (invitedUser === null) return { kind: "no-invite", to: "/setup-company" };
+
+  if (
+    emailVerified &&
+    invitedUser.status === "ACTIVE" &&
+    invitedUser.clerkUserId === clerkUserId
+  )
+    return { kind: "already-accepted" };
+
   if (
     emailVerified &&
     invitedUser.clerkUserId === null &&

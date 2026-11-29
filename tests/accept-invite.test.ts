@@ -137,6 +137,29 @@ describe("acceptInvite", () => {
     expect(await readInvited()).toEqual(before);
   });
 
+  test("a repeat call by the same person is accepted and changes nothing", async () => {
+    // The overlapping-render case: the first call links the row, and a second
+    // call for the same Clerk user arrives after it.
+    const first = await acceptInvite(testDb, clerkId, invitedEmail, true);
+    const afterFirst = await readInvited();
+
+    const second = await acceptInvite(testDb, clerkId, invitedEmail, true);
+
+    expect(first).toEqual({ kind: "accepted" });
+    expect(second).toEqual({ kind: "accepted" });
+    expect(await readInvited()).toEqual(afterFirst);
+  });
+
+  test("a repeat call with an unverified email is still refused", async () => {
+    await acceptInvite(testDb, clerkId, invitedEmail, true);
+    const afterFirst = await readInvited();
+
+    const second = await acceptInvite(testDb, clerkId, invitedEmail, false);
+
+    expect(second).toEqual({ kind: "refuse" });
+    expect(await readInvited()).toEqual(afterFirst);
+  });
+
   test("a second person cannot take a row that was just linked", async () => {
     const first = await acceptInvite(testDb, "user_first", invitedEmail, true);
     const second = await acceptInvite(

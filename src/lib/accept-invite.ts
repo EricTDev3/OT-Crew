@@ -20,10 +20,11 @@ export async function acceptInvite(
     select: { id: true, status: true, clerkUserId: true },
   });
 
-  const decision = decideInviteAcceptance(userRow, emailVerified);
+  const decision = decideInviteAcceptance(userRow, emailVerified, clerkUserId);
 
   if (decision.kind === "no-invite") return { kind: "no-invite" };
   if (decision.kind === "refuse") return { kind: "refuse" };
+  if (decision.kind === "already-accepted") return { kind: "accepted" };
 
   const updated = await db.user.updateMany({
     where: { id: decision.id, clerkUserId: null, status: "INVITED" },
