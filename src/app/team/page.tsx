@@ -9,14 +9,6 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 
 async function TeamContent() {
-  // TODO (Titan): the protection and the data.
-  // 1. Get the signed-in user (requireUser).
-  // 2. Ask decideInviteChange(user.role) and redirect a non-admin to
-  //    /dashboard. This is a courtesy check; sendInvite is the real one.
-  // 3. Load `staff` with listStaff and `departments` with listDepartments,
-  //    both from user.companyId only. They don't depend on each other, so
-  //    Promise.all can run them together.
-
   const signedInUser = await requireUser();
   const decideInvite = decideInviteChange(signedInUser.role);
 
