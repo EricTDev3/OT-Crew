@@ -4,7 +4,11 @@ import type { listStaff } from "@/lib/staff";
 // cannot drift apart.
 type Person = Awaited<ReturnType<typeof listStaff>>[number];
 
-const roleLabel = { ADMIN: "Admin", EMPLOYEE: "Employee" } as const;
+const roleLabel = {
+  ADMIN: "Admin",
+  EMPLOYEE: "Employee",
+  LEAD: "Lead",
+} as const;
 
 function StatusChip({ status }: { status: Person["status"] }) {
   // The query only returns ACTIVE and INVITED, so anything else is shown
