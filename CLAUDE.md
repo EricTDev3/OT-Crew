@@ -69,8 +69,8 @@ Next, in order:
 2. Finish Step 3 (invites), in this order:
    a. Accepting the invite: done (decideInviteAcceptance, acceptInvite, and the check in requireCompanySetupAccess; a check on first sign-in, not a webhook). Still to check by hand, see the requireCompanySetupAccess entry.
    b. The /team page: done (listStaff, TeamList, InviteForm, the team boolean on NavLinks, and the header link). Checked by hand with a real invite.
-   c. Done: the employee landing page on a phone (decideLanding, the redirect in /dashboard, and the /requests shell). Still to do for it: the company and department line, and a phone-width check of the tab bar.
-   d. Revisit the Vercel redirect variables so invited people return to the invite link.
+   c. Done: the employee landing page on a phone (decideLanding, the redirect in /dashboard, and the /requests shell). Checked by hand at phone width (tab bar, card, header): looks good. Still to do for it: the company and department line.
+   d. Done, no change: the Vercel redirect variables stay as they are. Invited people do not need to return to the invite link, because acceptInvite links the row on the verified email, whichever way they arrive. Checked by hand: an admin invited an email that already had a Clerk account (Clerk accepted the invitation), and signing in with that account linked the row and landed on /requests, skipping /setup-company (the accept step runs first and redirects). Not checked: opening the invite link while signed in as someone else.
    e. Done: migration 20261116000000_user_clerk_invitation_id is applied on Neon, APP_URL on Vercel is the live address, and a live invite was checked end to end. One unexplained item: a Vercel build log once showed a Next.js prerender error for /team (a database connect during prerendering, "blocking-prerender-random") while the build still completed; it did not reproduce in a local npm run build. Watch for it, and if a build fails with it, check that every database call on /team runs after the session read in requireUser.
    Later (version 1): resend and cancel invites (rules 4 and 5).
 
