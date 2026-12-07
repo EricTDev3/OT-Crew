@@ -14,5 +14,5 @@ export const testDb = new PrismaClient({
 });
 
 export async function resetDb() {
-  await testDb.$executeRaw`TRUNCATE TABLE "DepartmentMember", "Department", "User", "Company" RESTART IDENTITY CASCADE`;
+  await testDb.$executeRaw`TRUNCATE TABLE "DepartmentMember", "Department", "OtRequest","User", "Company" RESTART IDENTITY CASCADE`;
 }
