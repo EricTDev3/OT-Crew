@@ -15,7 +15,7 @@ OT Crew lets a company fill overtime without calling people one by one: a manage
 - A company signs up, confirms its work email with a code, and sets up its departments.
 - The company admin invites employees and assigns them to departments.
 - When extra work comes up, the admin posts a request: department, personnel needed, date, start time, hours, and a description.
-- Everyone in that department is notified. Each employee answers Available, Available for part (with the hours they can work), or Decline.
+- Everyone in that department is notified. Each employee answers Available or Decline.
 - The admin sees the volunteers and selects the crew. Employees see their status: Waiting, Selected, or Not selected.
 - Every request, answer, and change stays on record, and OT hours can be reviewed by week, month, or quarter.
 
@@ -45,7 +45,6 @@ The MVP proves the core loop (post, answer, select), version 1 is the portfolio 
 | Company scoping tests                                    | MVP       |
 | Edit a request, with reconfirm on a date or hours change | Version 1 |
 | Close and reopen before the start time                   | Version 1 |
-| Available for part (hours)                               | Version 1 |
 | In-app alerts                                            | Version 1 |
 | Conflict warning and a stale-edit check for two admins   | Version 1 |
 | Remove people, resend or cancel invites                  | Version 1 |
@@ -119,9 +118,9 @@ These are every decision made during design, written so each one can become a Vi
 14. A request has a department, date, start time, hours, personnel needed, and a description.
 15. Personnel needed is a target, not a limit. The admin may select more people.
 16. Posting a request sends an in-app notification to everyone in the department.
-17. An employee answers Available, Available for part (a number of hours), or Decline, and can change the answer until the request closes.
+17. An employee answers Available or Decline (decided Dec 2026: no partial hours), and can change the answer until the request closes.
 18. An employee has at most one answer per request.
-19. A partial-hours employee counts as one person if selected, and the admin may skip them.
+19. (Removed Dec 2026: there are no partial-hours answers. The number is kept so the other rule numbers do not shift.)
 
 ### Crew, time, and edits
 
@@ -137,7 +136,7 @@ These are every decision made during design, written so each one can become a Vi
 
 ### Hours and records
 
-29. The admin grants hours when selecting. A partial offer records the hours offered.
+29. The admin grants hours when selecting.
 30. Hours worked can be corrected after the shift. Corrections are tagged "Adjusted," logged with who and when, and employees are not notified.
 31. Clocked hours live in a separate system, and employees see hours on their pay stubs. The app shows employees no hours history.
 32. OT records can be viewed by week, month, or quarter, per employee and per department. An employee who worked in several departments expands to show each.
@@ -168,7 +167,7 @@ The tables below are a proposal to design yourself and review with your mentor, 
 | users              | A person in a company                    | clerk_user_id, company_id, role, status (active or removed); removed rows stay so past records keep a name                                    |
 | department_members | Which people belong to which departments | user_id, department_id; unique pair                                                                                                           |
 | ot_requests        | A posted overtime need                   | company_id, department_id, start time, hours, personnel needed, description, created by, closed time, version number for the stale-edit check |
-| ot_responses       | An employee's answer                     | request_id, user_id, answer (available, partial, decline), partial hours, needs reconfirm; unique per request and user                        |
+| ot_responses       | An employee's answer                     | request_id, user_id, answer (available, decline), needs reconfirm; unique per request and user                        |
 | ot_selections      | Who is on the crew                       | request_id, user_id, hours granted, hours worked, adjusted by, selected by                                                                    |
 | notifications      | In-app alerts                            | user_id, type, request_id, read time                                                                                                          |
 | audit_log          | Who changed what and when                | company_id, actor, action, record, before and after, time                                                                                     |
