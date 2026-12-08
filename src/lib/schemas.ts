@@ -30,4 +30,19 @@ const inviteForm = z.object({
   departmentIds: z.array(z.coerce.number().int().min(1)),
 });
 
-export { companyForm, departmentName, inviteForm };
+// The "New OT request" form. date and time are only checked for shape here;
+// startsAtFromWallClock decides whether they are a real moment (Feb 30 is not).
+// Whether the start is still in the future is checked by the action, which has the clock.
+const otRequestForm = z.object({
+  departmentId: z.coerce.number().int().min(1),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  time: z.string().regex(/^\d{2}:\d{2}$/),
+  // Whole hours, 1 to 8 (decided: 8 hours of overtime at most).
+  hours: z.coerce.number().int().min(1).max(8),
+  // A target, not a limit (rule 15). The ceiling only keeps a typo from
+  // overflowing the Int column; no company will reach it.
+  personnelNeeded: z.coerce.number().int().min(1).max(100_000),
+  description: z.string().trim().min(1).max(1000),
+});
+
+export { companyForm, departmentName, inviteForm, otRequestForm };
