@@ -38,3 +38,17 @@ export async function createCompanyWithAdmin(
     include: { users: true, departments: true },
   });
 }
+
+export async function getCompanyTimeZone(
+  db: PrismaClient,
+  companyId: number,
+): Promise<string | null> {
+  const company = await db.company.findUnique({
+    where: {
+      id: companyId,
+    },
+    select: { timeZone: true },
+  });
+
+  return company?.timeZone ?? null;
+}
