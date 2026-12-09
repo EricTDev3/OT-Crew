@@ -124,7 +124,7 @@ These are every decision made during design, written so each one can become a Vi
 
 ### Crew, time, and edits
 
-20. The admin selects the crew from employees who answered Available. A selection takes effect when saved and can change until the request closes.
+20. The admin or department lead selects the crew from employees who answered Available. A selection takes effect when saved and can change until the request closes.
 21. Selecting someone sends them an alert. Removing someone from the crew does not notify them. Their status changes to Not selected.
 22. Changing the date or hours resets every answer: the crew empties and each person must reconfirm. Changing only the start time or description does not.
 23. Editing a request notifies its department. A request's department cannot be changed.
@@ -167,7 +167,7 @@ The tables below are a proposal to design yourself and review with your mentor, 
 | users              | A person in a company                    | clerk_user_id, company_id, role, status (active or removed); removed rows stay so past records keep a name                                    |
 | department_members | Which people belong to which departments | user_id, department_id; unique pair                                                                                                           |
 | ot_requests        | A posted overtime need                   | company_id, department_id, start time, hours, personnel needed, description, created by, closed time, version number for the stale-edit check |
-| ot_responses       | An employee's answer                     | request_id, user_id, answer (available, decline), needs reconfirm; unique per request and user                        |
+| ot_responses       | An employee's answer                     | request_id, user_id, answer (available, decline), needs reconfirm; unique per request and user                                                |
 | ot_selections      | Who is on the crew                       | request_id, user_id, hours granted, hours worked, adjusted by, selected by                                                                    |
 | notifications      | In-app alerts                            | user_id, type, request_id, read time                                                                                                          |
 | audit_log          | Who changed what and when                | company_id, actor, action, record, before and after, time                                                                                     |
