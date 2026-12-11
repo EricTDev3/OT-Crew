@@ -11,7 +11,10 @@ async function RequestContent() {
   const signedInUser = await requireUser();
   const landingPage = decideLanding(signedInUser.role);
 
-  if (landingPage.kind === "stay") redirect("/dashboard");
+  // This page is the employee home. Anyone whose landing is somewhere else
+  // (an admin or lead) is sent there, and an employee's own landing is this
+  // page, so there is no loop.
+  if (landingPage.to !== "/requests") redirect(landingPage.to);
 
   const details = await usersDepartmentCompany(
     prisma,

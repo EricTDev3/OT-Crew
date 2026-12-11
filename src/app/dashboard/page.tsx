@@ -7,9 +7,8 @@ async function DashboardContent() {
   const user = await requireUser();
   const landingPage = decideLanding(user.role);
 
-  if (landingPage.kind === "redirect") return redirect(landingPage.to);
-
-  return <h1>Welcome {user.firstName}</h1>;
+  // /dashboard is only a router now: every role has a home to go to.
+  return redirect(landingPage.to);
 }
 
 export default function DashboardPage() {
