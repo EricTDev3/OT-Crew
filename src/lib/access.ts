@@ -1,11 +1,16 @@
 import type { findUserByClerkId } from "./user";
 import { decideDepartmentChange } from "./department-permission";
 import { decideInviteChange } from "./invite-permission";
+import { decideOtRequestChange } from "./ot-request-permission";
 
 export type FoundUser = NonNullable<
   Awaited<ReturnType<typeof findUserByClerkId>>
 >;
-export type NavLinks = { departments: boolean; team: boolean };
+export type NavLinks = {
+  departments: boolean;
+  team: boolean;
+  otRequests: boolean;
+};
 
 type RedirectPaths = "/setup-company" | "/no-access";
 
@@ -40,14 +45,17 @@ export function decideCompanySetupAccess(
 }
 
 export function decideNavLinksAccess(activeUser: FoundUser | null): NavLinks {
-  if (activeUser === null) return { departments: false, team: false };
+  if (activeUser === null)
+    return { departments: false, team: false, otRequests: false };
   if (activeUser.status !== "ACTIVE")
-    return { departments: false, team: false };
+    return { departments: false, team: false, otRequests: false };
 
   const decideInvite = decideInviteChange(activeUser.role);
-  const result = decideDepartmentChange(activeUser.role);
+  const decideDept = decideDepartmentChange(activeUser.role);
+  const decideOt = decideOtRequestChange(activeUser.role);
   return {
-    departments: result.kind === "allowed",
+    departments: decideDept.kind === "allowed",
     team: decideInvite.kind === "allowed",
+    otRequests: decideOt.kind === "allowed",
   };
 }
