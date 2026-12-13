@@ -24,12 +24,18 @@ enum UserRole {
   EMPLOYEE
 }
 
+enum OtAnswer {
+  AVAILABLE
+  DECLINE
+}
+
 model Company {
   id          Int          @id @default(autoincrement())
   name        String
   users       User[]
   departments Department[]
   requests    OtRequest[]
+  responses   OtResponse[]
   timeZone    String
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
@@ -47,6 +53,7 @@ model User {
   role              UserRole
   memberships       DepartmentMember[]
   createdRequests   OtRequest[]
+  responses         OtResponse[]
   status            UserStatus         @default(INVITED)
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
@@ -98,9 +105,25 @@ model OtRequest {
   description     String
   closedAt        DateTime?
   version         Int        @default(1)
+  responses       OtResponse[]
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 
   @@unique([id, companyId])
   @@index([companyId, departmentId, startsAt])
+}
+
+model OtResponse {
+  id        Int       @id @default(autoincrement())
+  companyId Int
+  company   Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  requestId Int
+  request   OtRequest @relation(fields: [requestId, companyId], references: [id, companyId], onDelete: NoAction)
+  userId    Int
+  user      User      @relation(fields: [userId, companyId], references: [id, companyId], onDelete: NoAction)
+  answer    OtAnswer
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([requestId, userId])
 }
