@@ -45,4 +45,19 @@ const otRequestForm = z.object({
   description: z.string().trim().min(1).max(1000),
 });
 
-export { companyForm, departmentName, inviteForm, otRequestForm };
+// The answer form: which request, and the button the employee pressed. Only
+// these two come from the form; the person and the company come from
+// requireUser. Whether the request exists, is theirs to answer, and is still
+// open is answerOtRequest's job.
+const otResponseForm = z.object({
+  requestId: z.coerce.number().int().min(1),
+  answer: z.enum(["AVAILABLE", "DECLINE"]),
+});
+
+export {
+  companyForm,
+  departmentName,
+  inviteForm,
+  otRequestForm,
+  otResponseForm,
+};
