@@ -4,7 +4,10 @@ import { redirect } from "next/navigation";
 import { decideLanding } from "../../lib/landingPage";
 import EmptyRequests from "./empty-requests";
 import EmployeeTabBar from "./employee-tab-bar";
+import RequestCards from "./request-cards";
 import { usersDepartmentCompany } from "../../lib/users-department-company";
+import { listMyRequests } from "../../lib/listMyRequests";
+import { getCompanyTimeZone } from "../../lib/company";
 import { prisma } from "../../lib/prisma";
 
 async function RequestContent() {
@@ -16,11 +19,29 @@ async function RequestContent() {
   // page, so there is no loop.
   if (landingPage.to !== "/requests") redirect(landingPage.to);
 
-  const details = await usersDepartmentCompany(
-    prisma,
-    signedInUser.companyId,
-    signedInUser.id,
-  );
+  // All three read only from the signed-in user, never the URL or a form.
+  const [details, requests, timeZone] = await Promise.all([
+    usersDepartmentCompany(prisma, signedInUser.companyId, signedInUser.id),
+    listMyRequests(
+      prisma,
+      signedInUser.companyId,
+      signedInUser.id,
+      new Date(),
+    ),
+    getCompanyTimeZone(prisma, signedInUser.companyId),
+  ]);
+
+  // Should not happen after requireUser. Never fall back to a default zone: a
+  // wrong one would shift every start time by hours.
+  if (timeZone === null) {
+    console.error("No time zone for company", signedInUser.companyId);
+
+    return (
+      <p className="text-sm text-red-700">
+        Something went wrong. Please try again later.
+      </p>
+    );
+  }
 
   return (
     <>
@@ -38,7 +59,11 @@ async function RequestContent() {
         </p>
       )}
       <div className="mt-6">
-        <EmptyRequests />
+        {requests.length === 0 ? (
+          <EmptyRequests />
+        ) : (
+          <RequestCards requests={requests} timeZone={timeZone} />
+        )}
       </div>
     </>
   );
