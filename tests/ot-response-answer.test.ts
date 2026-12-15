@@ -230,3 +230,110 @@ describe("answerOtRequest", () => {
     expect(await testDb.otResponse.count()).toBe(0);
   });
 });
+
+// Puts a person on a request's crew, as the company's admin would. The
+// selection table is written directly because no selection function exists yet.
+function selectOnCrew(userId: number, requestId: number) {
+  return testDb.otSelection.create({
+    data: {
+      companyId: company1.id,
+      requestId,
+      userId,
+      selectedById: company1.users[0].id,
+      hoursGranted: 4,
+    },
+  });
+}
+
+describe("answerOtRequest and the crew", () => {
+  test("a selected person who declines is removed from the crew", async () => {
+    await answerAs({ answer: "AVAILABLE" });
+    await selectOnCrew(ana.id, itRequest.id);
+
+    const result = await answerAs({ answer: "DECLINE" });
+
+    expect(result.kind).toBe("saved");
+    expect(await testDb.otSelection.count()).toBe(0);
+    // The Decline answer itself is kept.
+    const row = await testDb.otResponse.findFirstOrThrow();
+    expect(row.answer).toBe("DECLINE");
+  });
+
+  test("an unselected person can decline", async () => {
+    const result = await answerAs({ answer: "DECLINE" });
+
+    expect(result.kind).toBe("saved");
+    expect(await testDb.otSelection.count()).toBe(0);
+    const row = await testDb.otResponse.findFirstOrThrow();
+    expect(row.answer).toBe("DECLINE");
+  });
+
+  test("a selected person who answers Available again keeps the selection", async () => {
+    await answerAs({ answer: "AVAILABLE" });
+    const selection = await selectOnCrew(ana.id, itRequest.id);
+
+    const result = await answerAs({ answer: "AVAILABLE" });
+
+    expect(result.kind).toBe("saved");
+    const rows = await testDb.otSelection.findMany();
+    expect(rows).toHaveLength(1);
+    expect(rows[0].id).toBe(selection.id);
+  });
+
+  test("answering Available after declining does not put the person back on the crew", async () => {
+    await answerAs({ answer: "AVAILABLE" });
+    await selectOnCrew(ana.id, itRequest.id);
+    await answerAs({ answer: "DECLINE" });
+
+    const result = await answerAs({ answer: "AVAILABLE" });
+
+    expect(result.kind).toBe("saved");
+    expect(await testDb.otSelection.count()).toBe(0);
+    const row = await testDb.otResponse.findFirstOrThrow();
+    expect(row.answer).toBe("AVAILABLE");
+  });
+
+  test("declining a closed request leaves the selection alone", async () => {
+    await answerAs({ answer: "AVAILABLE" });
+    await selectOnCrew(ana.id, itRequest.id);
+    await testDb.otRequest.update({
+      where: { id: itRequest.id },
+      data: { closedAt: new Date("2027-01-15T09:00:00Z") },
+    });
+
+    const result = await answerAs({ answer: "DECLINE" });
+
+    expect(result).toEqual({ kind: "closed" });
+    expect(await testDb.otSelection.count()).toBe(1);
+    const row = await testDb.otResponse.findFirstOrThrow();
+    expect(row.answer).toBe("AVAILABLE");
+  });
+
+  test("declining removes only that person's selection", async () => {
+    const dan = await makeEmployee(company1, "dan@acme.com", "IT");
+    await answerAs({ answer: "AVAILABLE" });
+    await answerAs({ userId: dan.id, answer: "AVAILABLE" });
+    await selectOnCrew(ana.id, itRequest.id);
+    await selectOnCrew(dan.id, itRequest.id);
+
+    await answerAs({ answer: "DECLINE" });
+
+    const rows = await testDb.otSelection.findMany();
+    expect(rows).toHaveLength(1);
+    expect(rows[0].userId).toBe(dan.id);
+  });
+
+  test("declining one request leaves the same person's selection on another request", async () => {
+    const secondRequest = await makeRequest(company1, "IT");
+    await answerAs({ answer: "AVAILABLE" });
+    await answerAs({ requestId: secondRequest.id, answer: "AVAILABLE" });
+    await selectOnCrew(ana.id, itRequest.id);
+    await selectOnCrew(ana.id, secondRequest.id);
+
+    await answerAs({ answer: "DECLINE" });
+
+    const rows = await testDb.otSelection.findMany();
+    expect(rows).toHaveLength(1);
+    expect(rows[0].requestId).toBe(secondRequest.id);
+  });
+});

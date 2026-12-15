@@ -49,13 +49,24 @@ export async function answerOtRequest(
   // request can say so instead of looking like a missing one.
   if (isRequestClosed(request, now)) return { kind: "closed" };
 
-  // One row per person per request (@@unique([requestId, userId])): the first
-  // answer creates it, a change edits it. companyId is the caller's, so the
-  // composite keys still check that the request and the user share it.
-  const response = await db.otResponse.upsert({
-    where: { requestId_userId: { requestId: request.id, userId } },
-    create: { companyId, requestId: request.id, userId, answer },
-    update: { answer },
+  const response = await db.$transaction(async (tx) => {
+    // One row per person per request (@@unique([requestId, userId])): the first
+    // answer creates it, a change edits it. companyId is the caller's, so the
+    // composite keys still check that the request and the user share it.
+
+    const otResponseUpdate = await tx.otResponse.upsert({
+      where: { requestId_userId: { requestId: request.id, userId } },
+      create: { companyId, requestId: request.id, userId, answer },
+      update: { answer },
+    });
+
+    if (answer === "DECLINE") {
+      await tx.otSelection.deleteMany({
+        where: { companyId, userId, requestId: request.id },
+      });
+    }
+
+    return otResponseUpdate;
   });
 
   return { kind: "saved", response };
