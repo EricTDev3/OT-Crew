@@ -30,15 +30,16 @@ enum OtAnswer {
 }
 
 model Company {
-  id          Int          @id @default(autoincrement())
+  id          Int           @id @default(autoincrement())
   name        String
   users       User[]
   departments Department[]
   requests    OtRequest[]
   responses   OtResponse[]
+  selections  OtSelection[]
   timeZone    String
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
 }
 
 model User {
@@ -54,6 +55,8 @@ model User {
   memberships       DepartmentMember[]
   createdRequests   OtRequest[]
   responses         OtResponse[]
+  selections        OtSelection[]      @relation("SelectedPerson")
+  selectionsMade    OtSelection[]      @relation("SelectedBy")
   status            UserStatus         @default(INVITED)
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
@@ -92,22 +95,23 @@ model DepartmentMember {
 }
 
 model OtRequest {
-  id              Int        @id @default(autoincrement())
-  createdBy       User       @relation(fields: [createdById, companyId], references: [id, companyId], onDelete: NoAction)
+  id              Int           @id @default(autoincrement())
+  createdBy       User          @relation(fields: [createdById, companyId], references: [id, companyId], onDelete: NoAction)
   companyId       Int
-  company         Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company         Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
   departmentId    Int
-  department      Department @relation(fields: [departmentId, companyId], references: [id, companyId], onDelete: NoAction)
+  department      Department    @relation(fields: [departmentId, companyId], references: [id, companyId], onDelete: NoAction)
   createdById     Int
   startsAt        DateTime
   hours           Int
   personnelNeeded Int
   description     String
   closedAt        DateTime?
-  version         Int        @default(1)
+  version         Int           @default(1)
   responses       OtResponse[]
-  createdAt       DateTime   @default(now())
-  updatedAt       DateTime   @updatedAt
+  selections      OtSelection[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 
   @@unique([id, companyId])
   @@index([companyId, departmentId, startsAt])
@@ -124,6 +128,26 @@ model OtResponse {
   answer    OtAnswer
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
+
+  @@unique([requestId, userId])
+}
+
+// A person on a request's crew. One row means selected; no row means not
+// selected (there is no status column, same reasoning as OtResponse). Removing
+// someone from the crew deletes the row.
+model OtSelection {
+  id           Int       @id @default(autoincrement())
+  companyId    Int
+  company      Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  requestId    Int
+  request      OtRequest @relation(fields: [requestId, companyId], references: [id, companyId], onDelete: NoAction)
+  userId       Int
+  user         User      @relation("SelectedPerson", fields: [userId, companyId], references: [id, companyId], onDelete: NoAction)
+  selectedById Int
+  selectedBy   User      @relation("SelectedBy", fields: [selectedById, companyId], references: [id, companyId], onDelete: NoAction)
+  hoursGranted Int
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
   @@unique([requestId, userId])
 }
