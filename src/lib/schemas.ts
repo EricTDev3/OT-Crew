@@ -54,10 +54,17 @@ const otResponseForm = z.object({
   answer: z.enum(["AVAILABLE", "DECLINE"]),
 });
 
+const crewSelectionForm = z.object({
+  requestId: z.coerce.number().int().min(1),
+  userId: z.coerce.number().int().min(1),
+  hoursGranted: z.coerce.number().int().min(1).max(8),
+});
+
 export {
   companyForm,
   departmentName,
   inviteForm,
   otRequestForm,
   otResponseForm,
+  crewSelectionForm,
 };
