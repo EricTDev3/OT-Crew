@@ -2,11 +2,13 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/require-user";
 import { decideOtRequestChange } from "@/lib/ot-request-permission";
-import { otRequestForm } from "@/lib/schemas";
+import { crewSelectionForm, otRequestForm } from "@/lib/schemas";
 import { getCompanyTimeZone } from "@/lib/company";
 import { startsAtFromWallClock } from "@/lib/start-time";
 import { isRequestClosed } from "@/lib/request-closed";
 import { createOtRequest } from "@/lib/ot-request";
+import { crewSelection } from "@/lib/crew-selection";
+import { decideCrewSelectionChange } from "@/lib/crew-selection-permission";
 import { prisma } from "@/lib/prisma";
 import type { DepartmentFormState } from "@/app/departments/actions";
 
@@ -74,6 +76,57 @@ export default async function createRequest(
   }
 
   revalidatePath("/ot-requests");
+
+  return null;
+}
+
+export async function selectCrewMember(
+  _prevState: DepartmentFormState,
+  formData: FormData,
+): Promise<DepartmentFormState> {
+  const user = await requireUser();
+
+  if (decideCrewSelectionChange(user.role).kind === "forbidden")
+    return { message: "forbidden" };
+
+  const parsed = crewSelectionForm.safeParse({
+    requestId: formData.get("requestId"),
+    hoursGranted: formData.get("hoursGranted"),
+    userId: formData.get("userId"),
+  });
+
+  if (!parsed.success) return { message: "Invalid input" };
+
+  const selection = await crewSelection(
+    prisma,
+    user.companyId,
+    user.id,
+    parsed.data.requestId,
+    parsed.data.userId,
+    parsed.data.hoursGranted,
+    new Date(),
+  );
+
+  // not-found covers a missing request, another company's, and a deleted
+  // department, so the message does not say which.
+  if (selection.kind === "not-found") {
+    return { message: "That request could not be found." };
+  }
+  if (selection.kind === "closed") {
+    return { message: "This request is closed." };
+  }
+  if (selection.kind === "hours-too-high") {
+    return { message: "Hours granted can't be more than the request's hours." };
+  }
+  if (selection.kind === "not-available") {
+    return { message: "That person has not answered Available." };
+  }
+  if (selection.kind === "already-selected") {
+    return { message: "That person is already on the crew." };
+  }
+
+  // Only "saved" is left. The detail page's path is a guess until it exists.
+  revalidatePath(`/ot-requests/${parsed.data.requestId}`);
 
   return null;
 }
