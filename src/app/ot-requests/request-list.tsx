@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { listOtRequests } from "@/lib/ot-request-list";
 import { isRequestClosed } from "@/lib/request-closed";
 
@@ -54,15 +55,18 @@ export default function RequestList({ requests, timeZone, now }: Props) {
     <section className="rounded-2xl border border-gray-200 bg-white p-6">
       {/* Wide tables scroll inside this box on a phone. */}
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[44rem] table-fixed text-left">
+        <table className="w-full min-w-[48rem] table-fixed text-left">
           <thead>
             <tr className="border-b border-gray-200 text-sm font-semibold text-slate-600">
-              <th className="w-[15%] pb-3 pr-4">Date</th>
-              <th className="w-[17%] pb-3 pr-4">Department</th>
-              <th className="w-[28%] pb-3 pr-4">Request</th>
-              <th className="w-[15%] pb-3 pr-4">Selected</th>
+              <th className="w-[14%] pb-3 pr-4">Date</th>
+              <th className="w-[16%] pb-3 pr-4">Department</th>
+              <th className="w-[26%] pb-3 pr-4">Request</th>
+              <th className="w-[14%] pb-3 pr-4">Selected</th>
               <th className="w-[10%] pb-3 pr-4">Hours</th>
-              <th className="w-[15%] pb-3">Status</th>
+              <th className="w-[12%] pb-3 pr-4">Status</th>
+              <th className="w-[8%] pb-3">
+                <span className="sr-only">View</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -97,8 +101,16 @@ export default function RequestList({ requests, timeZone, now }: Props) {
                 <td className="py-3 pr-4 text-slate-900">
                   {request.hours} hrs
                 </td>
-                <td className="py-3">
+                <td className="py-3 pr-4">
                   <StatusChip closed={isRequestClosed(request, now)} />
+                </td>
+                <td className="py-3">
+                  <Link
+                    href={`/ot-requests/${request.id}`}
+                    className="font-semibold text-teal-800 underline"
+                  >
+                    View
+                  </Link>
                 </td>
               </tr>
             ))}

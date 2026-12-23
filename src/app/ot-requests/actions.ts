@@ -125,7 +125,7 @@ export async function selectCrewMember(
     return { message: "That person is already on the crew." };
   }
 
-  // Only "saved" is left. The detail page's path is a guess until it exists.
+  // Only "saved" is left. Redraw the detail page so the row shows Selected.
   revalidatePath(`/ot-requests/${parsed.data.requestId}`);
 
   return null;
