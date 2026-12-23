@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { answerRequest } from "./actions";
 import type { DepartmentFormState } from "@/app/departments/actions";
+import type { RequestStatus } from "@/lib/request-status";
 
 // One request card from the Employee canvas (screen 3, "Open requests").
 // The date and time arrive as ready-made text, formatted on the server in the
@@ -16,12 +17,37 @@ export type RequestCardData = {
   description: string;
   // null means no answer yet (Waiting).
   answer: "AVAILABLE" | "DECLINE" | null;
+  // What the card says, and whether the person can still act.
+  status: RequestStatus;
+  closed: boolean;
 };
 
 const button =
   "min-h-11 rounded-lg border border-[#14213d] bg-white px-4 text-[15px] font-semibold text-[#14213d] disabled:cursor-not-allowed disabled:opacity-60";
 const primary =
   "min-h-11 rounded-lg border border-[#0f766e] bg-[#0f766e] px-4 text-[15px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60";
+
+// The sentence for each status. Every kind has a case, so a new one stops this
+// file compiling until someone writes its text.
+function statusText(status: RequestStatus): string {
+  switch (status.kind) {
+    case "selected": {
+      const unit = status.hoursGranted === 1 ? "hr" : "hrs";
+      return `Selected · ${status.hoursGranted} ${unit}`;
+    }
+    case "not-selected":
+      return "Not selected.";
+    case "closed":
+      return "This request is closed.";
+    case "waiting":
+      return "You're available. Waiting to hear back.";
+    case "declined":
+      return "You declined.";
+    case "unanswered":
+      // Only the answer buttons show.
+      return "";
+  }
+}
 
 export default function RequestCard({ request }: { request: RequestCardData }) {
   // An answered card shows its answer and a Change response button. This flag
@@ -44,7 +70,8 @@ export default function RequestCard({ request }: { request: RequestCardData }) {
 
   const [state, formAction, pending] = useActionState(submit, null);
 
-  const showButtons = request.answer === null || changing;
+  // A closed request can't be answered, so it never shows the answer buttons.
+  const showButtons = !request.closed && (request.answer === null || changing);
 
   return (
     <article className="rounded-xl border border-[#d9dde3] bg-white p-4">
@@ -65,17 +92,17 @@ export default function RequestCard({ request }: { request: RequestCardData }) {
       {!showButtons && (
         <div className="mt-3">
           <p className="text-sm font-semibold text-[#0b5f58]">
-            {request.answer === "AVAILABLE"
-              ? "You're available. Waiting to hear back."
-              : "You declined."}
+            {statusText(request.status)}
           </p>
-          <button
-            type="button"
-            onClick={() => setChanging(true)}
-            className={`${button} mt-2.5 w-full`}
-          >
-            Change response
-          </button>
+          {!request.closed && (
+            <button
+              type="button"
+              onClick={() => setChanging(true)}
+              className={`${button} mt-2.5 w-full`}
+            >
+              Change response
+            </button>
+          )}
         </div>
       )}
 

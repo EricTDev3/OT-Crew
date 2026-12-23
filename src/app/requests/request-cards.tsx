@@ -1,5 +1,7 @@
 import RequestCard from "./request-card";
 import type { listMyRequests } from "../../lib/listMyRequests";
+import { isRequestClosed } from "../../lib/request-closed";
+import { decideRequestStatus } from "../../lib/request-status";
 
 // The list of cards on /requests. A server component: it turns each start
 // moment into text in the company's time zone (the server runs in UTC, so a
@@ -10,9 +12,11 @@ type Row = Awaited<ReturnType<typeof listMyRequests>>[number];
 export default function RequestCards({
   requests,
   timeZone,
+  now,
 }: {
   requests: Row[];
   timeZone: string;
+  now: Date;
 }) {
   const dateFormat = new Intl.DateTimeFormat("en-US", {
     timeZone,
@@ -28,21 +32,34 @@ export default function RequestCards({
 
   return (
     <div className="flex flex-col gap-3">
-      {requests.map((request) => (
-        <RequestCard
-          key={request.id}
-          request={{
-            id: request.id,
-            department: request.department.name,
-            dateLabel: dateFormat.format(request.startsAt),
-            startLabel: timeFormat.format(request.startsAt),
-            hours: request.hours,
-            description: request.description,
-            // responses holds only this person's answer, so at most one row.
-            answer: request.responses[0]?.answer ?? null,
-          }}
-        />
-      ))}
+      {requests.map((request) => {
+        // responses and selections hold only this person's rows, so at most
+        // one each.
+        const answer = request.responses[0]?.answer ?? null;
+        const closed = isRequestClosed(request, now);
+        const status = decideRequestStatus(
+          answer,
+          request.selections[0]?.hoursGranted ?? null,
+          closed,
+        );
+
+        return (
+          <RequestCard
+            key={request.id}
+            request={{
+              id: request.id,
+              department: request.department.name,
+              dateLabel: dateFormat.format(request.startsAt),
+              startLabel: timeFormat.format(request.startsAt),
+              hours: request.hours,
+              description: request.description,
+              answer,
+              status,
+              closed,
+            }}
+          />
+        );
+      })}
     </div>
   );
 }

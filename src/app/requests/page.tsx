@@ -20,14 +20,10 @@ async function RequestContent() {
   if (landingPage.to !== "/requests") redirect(landingPage.to);
 
   // All three read only from the signed-in user, never the URL or a form.
+  const now = new Date();
   const [details, requests, timeZone] = await Promise.all([
     usersDepartmentCompany(prisma, signedInUser.companyId, signedInUser.id),
-    listMyRequests(
-      prisma,
-      signedInUser.companyId,
-      signedInUser.id,
-      new Date(),
-    ),
+    listMyRequests(prisma, signedInUser.companyId, signedInUser.id, now),
     getCompanyTimeZone(prisma, signedInUser.companyId),
   ]);
 
@@ -62,7 +58,7 @@ async function RequestContent() {
         {requests.length === 0 ? (
           <EmptyRequests />
         ) : (
-          <RequestCards requests={requests} timeZone={timeZone} />
+          <RequestCards requests={requests} timeZone={timeZone} now={now} />
         )}
       </div>
     </>
