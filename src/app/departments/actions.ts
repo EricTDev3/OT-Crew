@@ -101,7 +101,12 @@ export async function removeDepartment(
   if (!Number.isInteger(parsedId) || parsedId < 1)
     return { message: "Invalid id" };
 
-  const result = await deleteDepartment(prisma, user.companyId, parsedId);
+  const result = await deleteDepartment(
+    prisma,
+    user.companyId,
+    parsedId,
+    new Date(),
+  );
 
   if (result.kind === "not-found") {
     return {

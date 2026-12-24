@@ -10,6 +10,8 @@ import {
   createDepartment,
   deleteDepartment,
 } from "../src/lib/department";
+import { createOtRequest } from "../src/lib/ot-request";
+import type { PrismaClient } from "../src/generated/prisma/client";
 
 beforeEach(resetDb);
 afterAll(() => testDb.$disconnect());
@@ -383,6 +385,10 @@ describe("createDepartments", () => {
 });
 
 describe("deleteDepartment", () => {
+  // The requests start four hours after "now", unless a test says otherwise.
+  const now = new Date("2027-01-15T10:00:00Z");
+  const startsAt = new Date("2027-01-15T14:00:00Z");
+
   test("Deletes its own department.", async () => {
     const deptToUpdate = company1.departments.find(
       (d) => d.name === "Finishing",
@@ -390,7 +396,12 @@ describe("deleteDepartment", () => {
 
     if (!deptToUpdate) throw new Error(`seed has no department "Finishing"`);
 
-    const result = await deleteDepartment(testDb, company1.id, deptToUpdate.id);
+    const result = await deleteDepartment(
+      testDb,
+      company1.id,
+      deptToUpdate.id,
+      now,
+    );
 
     const updatedDept = await testDb.department.findUnique({
       where: { id: deptToUpdate.id },
@@ -405,7 +416,12 @@ describe("deleteDepartment", () => {
 
     if (!deptToUpdate) throw new Error(`seed has no department "IT"`);
 
-    const result = await deleteDepartment(testDb, company2.id, deptToUpdate.id);
+    const result = await deleteDepartment(
+      testDb,
+      company2.id,
+      deptToUpdate.id,
+      now,
+    );
     const updatedDept = await testDb.department.findUnique({
       where: { id: deptToUpdate.id },
     });
@@ -419,13 +435,24 @@ describe("deleteDepartment", () => {
 
     if (!deptToUpdate) throw new Error(`seed has no department "IT"`);
 
-    await deleteDepartment(testDb, company1.id, deptToUpdate.id);
+    // An earlier moment, so a second write of deletedAt would show.
+    await deleteDepartment(
+      testDb,
+      company1.id,
+      deptToUpdate.id,
+      new Date("2027-01-14T10:00:00Z"),
+    );
 
     const updatedDept = await testDb.department.findUnique({
       where: { id: deptToUpdate.id },
     });
 
-    const result = await deleteDepartment(testDb, company1.id, deptToUpdate.id);
+    const result = await deleteDepartment(
+      testDb,
+      company1.id,
+      deptToUpdate.id,
+      now,
+    );
 
     const reupdatedDept = await testDb.department.findUnique({
       where: { id: deptToUpdate.id },
@@ -434,5 +461,160 @@ describe("deleteDepartment", () => {
     expect(result.kind).toEqual("not-found");
     expect(updatedDept?.deletedAt).toBeInstanceOf(Date);
     expect(updatedDept?.deletedAt).toEqual(reupdatedDept?.deletedAt);
+  });
+
+  describe("the department's requests", () => {
+    function deptId(company: typeof company1, name: string) {
+      const dept = company.departments.find((d) => d.name === name);
+      if (!dept) throw new Error(`seed has no department "${name}"`);
+      return dept.id;
+    }
+
+    async function makeRequest(
+      company: typeof company1,
+      departmentName: string,
+      start: Date = startsAt,
+    ) {
+      const result = await createOtRequest(
+        testDb,
+        company.id,
+        company.users[0].id,
+        {
+          departmentId: deptId(company, departmentName),
+          startsAt: start,
+          hours: 4,
+          personnelNeeded: 2,
+          description: "Rush order",
+        },
+      );
+      if (result.kind !== "created") throw new Error("Test setup failed");
+      return result.request;
+    }
+
+    async function closedAtOf(requestId: number) {
+      const row = await testDb.otRequest.findUniqueOrThrow({
+        where: { id: requestId },
+      });
+      return row.closedAt;
+    }
+
+    function deleteIt(db: PrismaClient = testDb) {
+      return deleteDepartment(db, company1.id, deptId(company1, "IT"), now);
+    }
+
+    // Requests and departments are both numbered from 1. These fillers move
+    // the request ids past every department id, so a query that mixes up the
+    // two ids cannot pass by luck.
+    beforeEach(async () => {
+      const departments = await testDb.department.count();
+      for (let i = 0; i < departments; i++) {
+        await makeRequest(company1, "Soldering");
+      }
+    });
+
+    test("closes every open request in the department", async () => {
+      const first = await makeRequest(company1, "IT");
+      const second = await makeRequest(company1, "IT");
+
+      const result = await deleteIt();
+
+      expect(result.kind).toBe("deleted");
+      expect(await closedAtOf(first.id)).toEqual(now);
+      expect(await closedAtOf(second.id)).toEqual(now);
+    });
+
+    test("leaves requests in the company's other departments open", async () => {
+      await makeRequest(company1, "IT");
+
+      await deleteIt();
+
+      const others = await testDb.otRequest.findMany({
+        where: { departmentId: deptId(company1, "Soldering") },
+      });
+      expect(others.length).toBeGreaterThan(0);
+      expect(others.every((r) => r.closedAt === null)).toBe(true);
+    });
+
+    test("leaves another company's requests open", async () => {
+      const theirs = await makeRequest(company2, "IT");
+
+      await deleteIt();
+
+      expect(await closedAtOf(theirs.id)).toBeNull();
+    });
+
+    test("another company's department id closes nothing", async () => {
+      const mine = await makeRequest(company1, "IT");
+
+      const result = await deleteDepartment(
+        testDb,
+        company2.id,
+        deptId(company1, "IT"),
+        now,
+      );
+
+      expect(result.kind).toBe("not-found");
+      expect(await closedAtOf(mine.id)).toBeNull();
+    });
+
+    test("a request an admin already closed keeps its closing time", async () => {
+      const request = await makeRequest(company1, "IT");
+      const earlier = new Date("2027-01-15T09:00:00Z");
+      await testDb.otRequest.update({
+        where: { id: request.id },
+        data: { closedAt: earlier },
+      });
+
+      await deleteIt();
+
+      expect(await closedAtOf(request.id)).toEqual(earlier);
+    });
+
+    test("a request that has started, or starts right now, is left alone", async () => {
+      const started = await makeRequest(
+        company1,
+        "IT",
+        new Date(now.getTime() - 60_000),
+      );
+      const startingNow = await makeRequest(company1, "IT", now);
+
+      await deleteIt();
+
+      expect(await closedAtOf(started.id)).toBeNull();
+      expect(await closedAtOf(startingNow.id)).toBeNull();
+    });
+
+    test("a request one millisecond from its start is closed", async () => {
+      const request = await makeRequest(
+        company1,
+        "IT",
+        new Date(now.getTime() + 1),
+      );
+
+      await deleteIt();
+
+      expect(await closedAtOf(request.id)).toEqual(now);
+    });
+
+    test("if closing the requests fails, the department is not deleted", async () => {
+      await makeRequest(company1, "IT");
+      // A stand-in client whose request update always fails.
+      const failing = testDb.$extends({
+        query: {
+          otRequest: {
+            async updateMany() {
+              throw new Error("request update failed");
+            },
+          },
+        },
+      }) as unknown as PrismaClient;
+
+      await expect(deleteIt(failing)).rejects.toThrow("request update failed");
+
+      const dept = await testDb.department.findUniqueOrThrow({
+        where: { id: deptId(company1, "IT") },
+      });
+      expect(dept.deletedAt).toBeNull();
+    });
   });
 });

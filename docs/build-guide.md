@@ -125,7 +125,7 @@ These are every decision made during design, written so each one can become a Vi
 ### Crew, time, and edits
 
 20. The admin or department lead selects the crew from employees who answered Available. A selection takes effect when saved and can change until the request closes.
-21. Selecting someone sends them an alert. Removing someone from the crew does not notify them. Their status changes to Not selected.
+21. Selecting someone sends them an alert. Removing someone from the crew also sends them an alert (changed Dec 2026; before, it did not notify them). Their status goes back to Waiting, because the admin can still pick them again, and becomes Not selected when the request closes.
 22. Changing the date or hours resets every answer: the crew empties and each person must reconfirm. Changing only the start time or description does not.
 23. Editing a request notifies its department. A request's department cannot be changed.
 24. A request closes when an admin closes it, or automatically at its start time. Closed requests lock answers and the crew.
@@ -144,7 +144,7 @@ These are every decision made during design, written so each one can become a Vi
 
 ### Notifications
 
-34. Notifications are in-app only: new requests, edits that need reconfirmation, selections, and reopened requests.
+34. Notifications are in-app only: new requests, edits that need reconfirmation, selections, removals from a crew, and reopened requests.
 35. The only emails are Clerk's sign-up code and invite emails.
 
 ### Rules for later releases
@@ -296,7 +296,7 @@ The stack is approved, but these items were never settled, so the defaults below
 | Prisma migrations          | Whether they run automatically on deploy                                                            |
 | Prisma and Neon            | Connection pooling setup, to confirm in current docs                                                |
 | Playwright                 | Optional single browser flow at the end                                                             |
-| Selecting an employee      | Sends an alert; removing them does not                                                              |
+| Selecting an employee      | Sends an alert; removing them does too                                                              |
 
 ## Screen Markups
 

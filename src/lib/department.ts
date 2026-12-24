@@ -100,17 +100,26 @@ export async function deleteDepartment(
   db: PrismaClient,
   companyId: number,
   departmentId: number,
+  now: Date,
 ): Promise<DeleteResult> {
-  const result = await db.department.updateMany({
-    where: {
-      companyId,
-      id: departmentId,
-      deletedAt: null,
-    },
-    data: { deletedAt: new Date() },
+  return db.$transaction(async (tx) => {
+    const result = await tx.department.updateMany({
+      where: { companyId, id: departmentId, deletedAt: null },
+      data: { deletedAt: now },
+    });
+
+    if (result.count === 0) return { kind: "not-found" };
+
+    await tx.otRequest.updateMany({
+      where: {
+        companyId,
+        departmentId,
+        startsAt: { gt: now },
+        closedAt: null,
+      },
+      data: { closedAt: now },
+    });
+
+    return { kind: "deleted" };
   });
-
-  if (result.count === 0) return { kind: "not-found" };
-
-  return { kind: "deleted" };
 }

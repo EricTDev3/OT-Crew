@@ -127,6 +127,11 @@ function DeleteDialog({
         </p>
         <ul className="list-disc space-y-1 pl-5 text-[15px] leading-7 text-slate-900">
           <li>People in {name} stay in the company.</li>
+          {/* Alerts are Step 6. Change this line once the crew is told. */}
+          <li>
+            Its open OT requests close, and any selected crew won&apos;t be
+            told.
+          </li>
           <li>Past OT records keep this department, shown as deleted.</li>
         </ul>
         <p aria-live="polite" className="text-sm text-red-700">

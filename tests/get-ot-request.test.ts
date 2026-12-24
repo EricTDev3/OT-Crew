@@ -129,7 +129,12 @@ describe("getOtRequest", () => {
   });
 
   test("a request in a soft-deleted department is still returned, marked deleted", async () => {
-    await deleteDepartment(testDb, company1.id, deptId(company1, "IT"));
+    await deleteDepartment(
+      testDb,
+      company1.id,
+      deptId(company1, "IT"),
+      new Date("2027-01-10T09:00:00Z"),
+    );
 
     const result = await getAs({});
 

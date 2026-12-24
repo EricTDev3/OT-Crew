@@ -91,7 +91,12 @@ describe("listOtRequests", () => {
   test("a request in a soft-deleted department is still listed, marked deleted", async () => {
     const departmentId = deptId(company1, "IT");
     await makeRequest(company1, { departmentId });
-    await deleteDepartment(testDb, company1.id, departmentId);
+    await deleteDepartment(
+      testDb,
+      company1.id,
+      departmentId,
+      new Date("2027-01-10T12:00:00Z"),
+    );
 
     const list = await listOtRequests(testDb, company1.id);
 

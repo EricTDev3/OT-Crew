@@ -7,7 +7,6 @@ import {
 import { createInvite } from "../src/lib/invite";
 import { createOtRequest } from "../src/lib/ot-request";
 import { answerOtRequest } from "../src/lib/ot-response";
-import { deleteDepartment } from "../src/lib/department";
 import { isRequestClosed } from "../src/lib/request-closed";
 import { crewSelection } from "../src/lib/crew-selection";
 import { listMyRequests } from "../src/lib/listMyRequests";
@@ -200,12 +199,12 @@ describe("listMyRequests", () => {
   });
 
   test("a soft-deleted department's request is hidden", async () => {
-    const deleted = await deleteDepartment(
-      testDb,
-      company1.id,
-      deptId(company1, "IT"),
-    );
-    expect(deleted.kind).toBe("deleted");
+    // deletedAt is set directly: deleteDepartment also closes the request,
+    // which would hide it even without the department check.
+    await testDb.department.update({
+      where: { id: deptId(company1, "IT") },
+      data: { deletedAt: now },
+    });
 
     const result = await listAs({});
 
