@@ -2,7 +2,11 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/require-user";
 import { decideOtRequestChange } from "@/lib/ot-request-permission";
-import { crewSelectionForm, otRequestForm } from "@/lib/schemas";
+import {
+  crewRemovalForm,
+  crewSelectionForm,
+  otRequestForm,
+} from "@/lib/schemas";
 import { getCompanyTimeZone } from "@/lib/company";
 import { startsAtFromWallClock } from "@/lib/start-time";
 import { isRequestClosed } from "@/lib/request-closed";
@@ -11,6 +15,7 @@ import { crewSelection } from "@/lib/crew-selection";
 import { decideCrewSelectionChange } from "@/lib/crew-selection-permission";
 import { prisma } from "@/lib/prisma";
 import type { DepartmentFormState } from "@/app/departments/actions";
+import { removeCrewMember } from "@/lib/remove-crew-member";
 
 export default async function createRequest(
   _prevState: DepartmentFormState,
@@ -126,6 +131,50 @@ export async function selectCrewMember(
   }
 
   // Only "saved" is left. Redraw the detail page so the row shows Selected.
+  revalidatePath(`/ot-requests/${parsed.data.requestId}`);
+
+  return null;
+}
+
+export async function removeFromCrew(
+  _prevState: DepartmentFormState,
+  formData: FormData,
+): Promise<DepartmentFormState> {
+  const user = await requireUser();
+
+  // Removing is part of managing the crew, so it follows the same rule.
+  if (decideCrewSelectionChange(user.role).kind === "forbidden")
+    return { message: "forbidden" };
+
+  // userId is the person being removed, not the admin.
+  const parsed = crewRemovalForm.safeParse({
+    requestId: formData.get("requestId"),
+    userId: formData.get("userId"),
+  });
+
+  if (!parsed.success) return { message: "Invalid input" };
+
+  const removal = await removeCrewMember(
+    prisma,
+    user.companyId,
+    parsed.data.requestId,
+    parsed.data.userId,
+    new Date(),
+  );
+
+  // not-found covers a missing request, another company's, and a deleted
+  // department, so the message does not say which.
+  if (removal.kind === "not-found") {
+    return { message: "That request could not be found." };
+  }
+  if (removal.kind === "closed") {
+    return { message: "This request is closed." };
+  }
+  if (removal.kind === "not-selected") {
+    return { message: "That person isn't on the crew." };
+  }
+
+  // Only "removed" is left. Redraw the detail page so the row shows Select.
   revalidatePath(`/ot-requests/${parsed.data.requestId}`);
 
   return null;

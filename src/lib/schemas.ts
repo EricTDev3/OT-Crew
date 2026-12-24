@@ -60,6 +60,12 @@ const crewSelectionForm = z.object({
   hoursGranted: z.coerce.number().int().min(1).max(8),
 });
 
+// Shape only. userId is the person being removed from the crew.
+const crewRemovalForm = z.object({
+  requestId: z.coerce.number().int().min(1),
+  userId: z.coerce.number().int().min(1),
+});
+
 export {
   companyForm,
   departmentName,
@@ -67,4 +73,5 @@ export {
   otRequestForm,
   otResponseForm,
   crewSelectionForm,
+  crewRemovalForm,
 };
